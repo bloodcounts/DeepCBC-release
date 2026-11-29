@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+results/
+*_predictions.csv
+*.metrics.json
+# Checkpoints are distributed as release assets, not in git.
+checkpoints/*.pt
+checkpoints/*.json
+!checkpoints/README.md

@@ -1,0 +1,35 @@
+[project]
+name = "deepcbc"
+version = "1.0.0"
+description = "DeepCBC: an encoder for raw complete blood count (CBC) cytometry data"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE", "LICENSE-WEIGHTS"]
+authors = [{ name = "Simon Deltadahl" }]
+dependencies = [
+    "torch>=2.6",
+    "torchvision>=0.21",
+    "numpy>=1.26",
+    "pandas>=2.0",
+    "scikit-learn>=1.5",
+    "h5py>=3.10",
+    "tqdm>=4.66",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+wandb = ["wandb>=0.18"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["deepcbc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

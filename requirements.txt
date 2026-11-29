@@ -1,0 +1,11 @@
+# Direct dependencies of DeepCBC. The fully pinned, tested environment is
+# uv.lock (`uv sync`); these are the supported lower bounds.
+torch>=2.6
+torchvision>=0.21
+numpy>=1.26
+pandas>=2.0
+scikit-learn>=1.5
+h5py>=3.10
+tqdm>=4.66
+pyyaml>=6.0
+# optional, for --wandb-project logging during pretraining: wandb>=0.18

@@ -1,0 +1,45 @@
+# DeepCBC v1.0.0 pretraining configuration: the configuration the released
+# encoder (deepcbc_encoder.pt) and full model (deepcbc_vae.pt) were trained with.
+#
+#   python scripts/pretrain.py --config configs/iron_v1.yaml \
+#       --data-dir /path/to/hdf5_store --train-csv train.csv --val-csv val.csv \
+#       --output-dir runs/iron_v1
+
+# model
+datasets_2d: [pltf_fsc_sfl, pltf_fsc_ssc, pltf_ssc_sfl, ret_fsc_sflx2, ret_fsclog_sfl,
+              wdf_fsc_sfl, wdf_fsc_ssc, wdf_ssc_sfl, wnr_fsc_sfl, wnr_fsc_ssc, wnr_ssc_sfl]
+datasets_1d: [plt_raw, rbc_raw]
+latent_dim: 256
+encoder_hidden_dim: 2048
+encoder_num_layers: 1
+grid_size_2d: 128
+pretrained_backbones: true      # 2D CNNs start from ImageNet EfficientNet-B0 weights
+channel_dropout: 0.25           # per-channel, per-batch input dropout during training
+
+# loss: recon_weight * sum_c(w_c * MSE_c) + kl_weight * KL
+recon_weight: 300
+kl_weight: 4.5                  # beta = kl_weight / recon_weight = 0.015
+kl_anneal_epochs: 10
+
+# optimiser (AdamW) and learning-rate schedule
+lr: 1.0e-4
+min_lr: 4.0e-5
+warmup_epochs: 1
+lr_decay_epochs: 600
+weight_decay: 0.01
+grad_clip: 1.0
+
+# run
+batch_size: 128
+max_epochs: 10000
+max_steps: 250000
+eval_every: 1
+bf16: true
+compile: true
+seed: 47
+
+# data: samples with an HDF5 file and these columns present
+require_columns: ["HGB(g/dL)"]
+augment_1d: true
+dataset_frac: 1.0
+num_workers: 12
