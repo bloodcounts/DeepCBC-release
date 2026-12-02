@@ -8,8 +8,10 @@ for a clinical task or probed directly.
 
 This repository accompanies the article *A foundation model for blood enables
 non-anaemic iron deficiency detection using complete blood count data*
-(Nature Communications). The analysis code for the article is in
+(Nature Communications); version v1.0.0 is the one released with it. The
+analysis code for the article is in
 [bloodcounts/iron-deficiency-cbc](https://github.com/bloodcounts/iron-deficiency-cbc).
+Changes between versions are listed in [`CHANGELOG.md`](CHANGELOG.md).
 
 | | |
 |---|---|
@@ -22,7 +24,7 @@ non-anaemic iron deficiency detection using complete blood count data*
 ## Installation
 
 ```bash
-git clone --branch v1.0.0 https://github.com/bloodcounts/DeepCBC-release.git && cd DeepCBC-release
+git clone --branch v1.1.0 https://github.com/bloodcounts/DeepCBC-release.git && cd DeepCBC-release
 uv sync          # or: pip install -e .
 ```
 
@@ -32,7 +34,7 @@ is needed for pretraining and recommended for fine-tuning.
 ## Pretrained weights
 
 Attached to the [v1.0.0 release](https://github.com/bloodcounts/DeepCBC-release/releases/tag/v1.0.0)
-(checksums in [`checkpoints/README.md`](checkpoints/README.md)):
+and unchanged since (checksums in [`checkpoints/README.md`](checkpoints/README.md)):
 
 | File | Contents | Size |
 |---|---|---|
@@ -72,6 +74,16 @@ Convert Sysmex XN exports (an `SCT/` folder of event lists plus
 
 ```bash
 uv run python scripts/prepare_data.py --export-dir /data/XN_export --output-dir /data/hdf5_store
+```
+
+For exports of FCS files instead of `SCT/`, add `--input-format fcs`; see
+[docs/data.md](docs/data.md#fcs-exports) for which inputs FCS files contain.
+
+Write the latent representation of every sample to a CSV:
+
+```bash
+uv run python scripts/encode.py --encoder-checkpoint checkpoints/deepcbc_encoder.pt \
+    --data-dir /data/hdf5_store --output results/latents.csv
 ```
 
 Fine-tune for iron deficiency (ferritin < 15 ug/L), then apply the fine-tuned

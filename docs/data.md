@@ -38,7 +38,8 @@ skip samples with no usable input channel.
 ## Converting Sysmex XN exports
 
 `scripts/prepare_data.py` (code in `deepcbc/preprocess.py`) builds the store
-from Sysmex XN export folders. Each folder needs:
+from Sysmex XN export folders. Each folder needs the event files, as SCT CSVs
+or as FCS files (below), and, for the impedance histograms, `OutputData.csv`:
 
 - `SCT/`: one event-list CSV per measurement and flow channel (columns such as
   `FSC`, `SSC`, `SFL`, `FSClog`, `SFLx2`), named
@@ -47,7 +48,7 @@ from Sysmex XN export folders. Each folder needs:
   `_1_` suffix hold further parts of the same measurement and are combined.
 - `OutputData.csv`: one row per measurement with `Sample No.`, `AnalyzeDate`,
   `AnalyzeTime` and the impedance histograms `PLT_RAW_000`...`PLT_RAW_127` and
-  `RBC_RAW_000`...`RBC_RAW_127`.
+  `RBC_RAW_000`...`RBC_RAW_127`. Without it, the histograms are not written.
 
 **2D views.** A 128 x 128 histogram of the events over [0, 255] on both axes,
 divided by a channel scale (25 for WDF, WNR and PLT-F; 750 for RET FSC-SFL×2;
@@ -67,7 +68,32 @@ were matched exactly, partially or not at all.
 Views are stored as float16. `<output-dir>/samples.csv` lists every converted
 measurement with its `Sample No.` and `analyser_datetime`; converting further
 exports into the same store adds rows and leaves existing rows, including
-columns you added, unchanged.
+columns you added, unchanged. A measurement already in the store is skipped;
+with `--overwrite` its file is rebuilt from the new export alone (and removed,
+with its row, if nothing in the new export can be read). A view that is not
+written (for example a channel that was not run) is treated as missing by the
+model.
+
+### FCS exports
+
+With `--input-format fcs` the script reads list-mode FCS files instead of
+`SCT/`: one file per measurement and flow channel, anywhere below the export
+folder, with the channel as the last bracketed field of the file name
+(`...[WDF].fcs`, `[WNR]`, `[PLT-F]`, `[RET]`) or as its prefix (`WDF_....fcs`);
+WPC files are ignored. Each file holds every event of its measurement; further
+copies of a file are not combined (the first readable one is used). The sample number and analysis time are
+taken from the file's keywords (`$FIL`, else `$SMNO` with `$DATE` and
+`$BTIM`/`$ETIM`), else from the file name, so a measurement gets the same
+folder in the store as from its SCT export. In RET files, `SFL` (0-511) is the
+SFL×2 signal and `SFL_EXT` the SFL signal. The views are computed exactly as
+for SCT input.
+
+FCS files contain neither the RET log-FSC parameter nor the PLT and RBC
+impedance histograms. The RET log-FSC view is therefore not written, and the
+histograms are written only if the export folder also has an `OutputData.csv`.
+Empty files (channels that were not run) and files whose keywords cannot be read
+are skipped and counted in the output; a file whose events cannot be read is
+reported, and the channel is treated as missing unless another copy can be read.
 
 ## Sample tables used for pretraining
 

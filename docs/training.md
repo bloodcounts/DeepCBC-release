@@ -52,6 +52,16 @@ input channels used, predicted class and probability). Measurements without any
 usable input channel get no prediction. With `--has-labels` (the CSV has
 `FERR`) only labelled samples are kept and the metrics are reported.
 
+## Latent representations
+
+`scripts/encode.py` encodes every sample in a CSV (by default the store's
+`samples.csv`) with the frozen encoder in float32, on CUDA, Apple MPS or CPU,
+and writes one row per sample: `Sample No.`, `analyser_datetime`,
+`Channels Used` (the number of input views used), `Missing Channels` (the views
+not used, separated by `;`) and the latent mean (`latent_0` ... `latent_255` for
+the released encoder). Missing views are masked out; samples with no usable view
+are left out.
+
 ## Latent probes
 
 `scripts/latent_probe.py` freezes the encoder, standardises the latents on the

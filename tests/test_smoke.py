@@ -119,6 +119,54 @@ def test_finetune_inference_probe(store):
     assert {r["task"] for r in results} == {"sex", "rh", "abo_o", "age"}
 
 
+def test_encode(store, tmp_path):
+    root, csvs, ckpt = store
+    data = root / "hdf5"
+    # one sample without its histograms and one with an unreadable file
+    rows = pd.read_csv(csvs["test"], dtype={"Sample No.": str})
+    folders = [Path(get_folder_path(str(data), pd.Timestamp(f"{r['Date']} {r['Time']}").strftime("%Y%m%d_%H%M%S"),
+                                    r["Sample No."])) for _, r in rows.iterrows()]
+    with h5py.File(folders[1] / "data.h5", "a") as f:
+        hist = {k: f[k][()] for k in config.DATASETS_1D}
+        for k in config.DATASETS_1D:
+            del f[k]
+    broken = (folders[2] / "data.h5").read_bytes()
+    with h5py.File(folders[2] / "data.h5", "w") as f:  # readable, but its only view has the wrong shape
+        f["wdf_fsc_ssc"] = np.zeros(3, dtype=np.float32)
+    try:
+        out = tmp_path / "latents.csv"
+        _run("scripts/encode.py", "--encoder-checkpoint", ckpt, "--data-dir", data, "--csv", csvs["test"],
+             "--output", out, "--device", "cpu", "--num-workers", "0", "--batch-size", "4")
+    finally:
+        with h5py.File(folders[1] / "data.h5", "a") as f:
+            for k, v in hist.items():
+                f[k] = v
+        (folders[2] / "data.h5").write_bytes(broken)
+    df = pd.read_csv(out, dtype={"Sample No.": str}, keep_default_na=False)
+    assert len(df) == 11 and rows["Sample No."][2] not in set(df["Sample No."])  # unusable sample left out
+    lat = [c for c in df.columns if c.startswith("latent_")]
+    assert len(lat) == config.LATENT_DIM and np.isfinite(df[lat].to_numpy(float)).all()
+    first = df.set_index("Sample No.").loc[rows["Sample No."][1]]
+    assert first["Channels Used"] == 11 and first["Missing Channels"] == "plt_raw;rbc_raw"
+    assert (df.set_index("Sample No.").drop(rows["Sample No."][1])["Channels Used"] == 13).all()
+
+    # each row holds that sample's latent mean, with missing views masked (batches of 4, one sample left out)
+    enc, _ = DeepCBCEncoder.from_checkpoint(ckpt)
+    enc.freeze()
+    by_id = df.set_index(["Sample No.", "analyser_datetime"])
+    for i in (0, 1, 7, 11):
+        with h5py.File(folders[i] / "data.h5") as f:
+            d2d = [torch.from_numpy(f[k][()]).unsqueeze(0).float() for k in config.DATASETS_2D]
+            d1d = [torch.zeros(1, 128) for _ in config.DATASETS_1D] if i == 1 else \
+                [torch.from_numpy(f[k][()]).unsqueeze(0).float() for k in config.DATASETS_1D]
+        m1d = torch.zeros(1, len(d1d)) if i == 1 else torch.ones(1, len(d1d))
+        with torch.no_grad():
+            mu, _ = enc(d2d, d1d, torch.ones(1, len(d2d)), m1d)
+        when = pd.Timestamp(f"{rows['Date'][i]} {rows['Time'][i]}").strftime("%Y-%m-%d %H:%M:%S")
+        row = by_id.loc[(rows["Sample No."][i], when), lat].to_numpy(float)
+        np.testing.assert_allclose(row, mu[0].numpy(), rtol=1e-5, atol=1e-5)
+
+
 def test_released_full_model_matches_encoder():
     if not (RELEASED.exists() and RELEASED_FULL.exists()):
         pytest.skip("released checkpoints not downloaded")

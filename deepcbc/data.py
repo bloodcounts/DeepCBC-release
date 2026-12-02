@@ -34,6 +34,10 @@ from .config import DATASETS_1D, DATASETS_2D, GRID_SIZE_2D
 # ---------------------------------------------------------------------------
 # HDF5 helpers
 # ---------------------------------------------------------------------------
+_NA_VALUES = ["", "#N/A", "#N/A N/A", "#NA", "-1.#IND", "-1.#QNAN", "-NaN", "-nan", "1.#IND", "1.#QNAN",
+              "<NA>", "N/A", "NA", "NULL", "NaN", "None", "n/a", "nan", "null"]  # pandas' defaults
+
+
 def get_folder_path(data_dir: str, new_date_time: str, sample_no: str) -> str:
     """Build ``<data_dir>/YYYY/MM/DD/<new_date_time>_<sample_no>``."""
     date_str = new_date_time[:8]
@@ -126,11 +130,17 @@ def build_samples(
     """
     target_columns = list(target_columns)
     wanted = {"Sample No.", "Date", "Time", "analyser_datetime", *target_columns}
-    df = pd.read_csv(csv_path, encoding="latin1", usecols=lambda c: c in wanted,
-                     dtype={"Sample No.": str})
+    # sample numbers are kept verbatim (e.g. "NA"); other columns use the usual missing-value markers
+    read = dict(usecols=lambda c: c in wanted, dtype={"Sample No.": str}, keep_default_na=False,
+                na_values={c: _NA_VALUES for c in wanted if c != "Sample No."})
+    try:
+        df = pd.read_csv(csv_path, encoding="utf-8-sig", **read)
+    except UnicodeDecodeError:  # tables saved in a legacy encoding
+        df = pd.read_csv(csv_path, encoding="latin1", **read)
     missing = [c for c in ["Sample No.", *target_columns] if c not in df.columns]
     if missing:
         raise ValueError(f"{csv_path} is missing column(s): {missing}")
+    df = df[df["Sample No."].str.strip() != ""]
     if 0.0 < dataset_frac < 1.0:
         df = df.sample(frac=dataset_frac, random_state=seed).reset_index(drop=True)
     df = _add_datetime_columns(df)

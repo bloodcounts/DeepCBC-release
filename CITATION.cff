@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use DeepCBC, please cite the article and this software release."
 title: "DeepCBC"
 type: software
-version: 1.0.0
-date-released: 2026-11-29
+version: 1.1.0
+date-released: 2026-12-02
 license: PolyForm-Noncommercial-1.0.0
 repository-code: "https://github.com/bloodcounts/DeepCBC-release"
 authors:

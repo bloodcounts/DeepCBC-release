@@ -1,8 +1,19 @@
 # Changelog
 
-Each version corresponds to a publication and is tagged in git. `main` holds the
-latest published version; the configuration of every version stays in
-`configs/`.
+Every version is tagged in git, and `main` holds the latest one. The
+pretraining configuration stays in `configs/`.
+
+## v1.1.0
+
+- Data preparation also reads Sysmex FCS exports (`scripts/prepare_data.py
+  --input-format fcs`). FCS files contain neither the RET log-FSC parameter nor
+  the PLT and RBC impedance histograms, so those views are not written (the
+  histograms are added if an `OutputData.csv` is present) and are treated as
+  missing. See `docs/data.md`.
+- `scripts/encode.py` writes the latent representation of every sample to a CSV.
+- An unreadable event file no longer stops a conversion; its channel is treated
+  as missing.
+- The model, its configuration and the weights are unchanged.
 
 ## v1.0.0
 

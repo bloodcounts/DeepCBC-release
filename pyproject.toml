@@ -1,6 +1,6 @@
 [project]
 name = "deepcbc"
-version = "1.0.0"
+version = "1.1.0"
 description = "DeepCBC: an encoder for raw complete blood count (CBC) cytometry data"
 readme = "README.md"
 requires-python = ">=3.10"
