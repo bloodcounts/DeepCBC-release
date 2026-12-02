@@ -3,6 +3,11 @@
 Every version is tagged in git, and `main` holds the latest one. The
 pretraining configuration stays in `configs/`.
 
+## v1.1.1
+
+- `scripts/encode.py` computes in full float32 on NVIDIA GPUs too (TF32 off),
+  so its latents match those computed on the CPU.
+
 ## v1.1.0
 
 - Data preparation also reads Sysmex FCS exports (`scripts/prepare_data.py

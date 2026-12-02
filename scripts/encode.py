@@ -74,6 +74,9 @@ def main():
     args = p.parse_args()
 
     device = pick_device(args.device)
+    # full float32 on NVIDIA GPUs as well (PyTorch otherwise uses TF32), so results match the CPU
+    torch.backends.cudnn.allow_tf32 = False
+    torch.backends.cuda.matmul.allow_tf32 = False
     encoder, ckpt = DeepCBCEncoder.from_checkpoint(args.encoder_checkpoint, map_location="cpu")
     encoder = encoder.to(device).freeze()
     if args.channels_to_zero is None:

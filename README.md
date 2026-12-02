@@ -24,7 +24,7 @@ Changes between versions are listed in [`CHANGELOG.md`](CHANGELOG.md).
 ## Installation
 
 ```bash
-git clone --branch v1.1.0 https://github.com/bloodcounts/DeepCBC-release.git && cd DeepCBC-release
+git clone --branch v1.1.1 https://github.com/bloodcounts/DeepCBC-release.git && cd DeepCBC-release
 uv sync          # or: pip install -e .
 ```
 
